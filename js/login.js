@@ -1,3 +1,9 @@
+const API_BASE_URL = 'http://localhost:3000/api';
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('loginForm').addEventListener('submit', realizarLogin);
+});
+
 async function realizarLogin(event) {
     // Evita que a página recarregue ao apertar o botão
     if (event) event.preventDefault();
@@ -20,18 +26,21 @@ async function realizarLogin(event) {
     errorDiv.classList.add('d-none'); // Oculta erros anteriores
 
     try {
-        // Envia as informações via POST para a API do Node.js
-        const response = await fetch('http://localhost:3000/api/login', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ login: loginInput, senha: senhaInput })
-        });
+        // SIMULAÇÃO DE LOGIN SEM BACKEND (Mock)
+        // Simula um delay de rede de 800ms para mostrar o spinner
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        // Mock de resposta do banco de dados. 
+        let data;
+        if (loginInput.toLowerCase() === 'sub') {
+            data = { sucesso: true, id: 2, name: 'Roberto (Sub)', role: 'SUBCORRETOR', codGrupo: 100, percentualComissao: 3 };
+        } else {
+            // Formata o nome para ficar com a primeira letra maiúscula
+            const nomeFormatado = loginInput.charAt(0).toUpperCase() + loginInput.slice(1);
+            data = { sucesso: true, id: 1, name: nomeFormatado, role: 'CORRETOR', codGrupo: 100, percentualComissao: 5 };
+        }
 
-        const data = await response.json();
-
-        if (response.ok && data.sucesso) {
+        if (data.sucesso) {
             // O Banco de dados confirmou! Salva os dados para manter o usuário logado
             localStorage.setItem('currentUser', JSON.stringify({
                 id: data.id,
