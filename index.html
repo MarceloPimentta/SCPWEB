@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCPWEB - Protótipo</title>
+    
+    <!-- Bootstrap CSS (via CDN) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons (via CDN) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- BARRA DE NAVEGAÇÃO PRINCIPAL -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold truncate-mobile" href="#" onclick="showView('dashboard')">SCPWeb</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" onclick="showView('dashboard')">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showView('propostas')">Minhas Propostas <span id="badge-menu-msg" class="badge bg-danger rounded-pill d-none shadow-sm pulse-anim">0</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="abrirConsultaSaldo()">Consultar Contratos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="abrirContratosParcelas()">Contratos por Parcelas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="abrirFiltrosProducao()">Minha Produção</a>
+                    </li>
+                    <li id="team-view-link" class="nav-item" style="display: none;">
+                        <a class="nav-link" href="#" onclick="showView('equipe')">Minha Equipe</a>
+                    </li>
+                </ul>
+                <div class="navbar-nav">
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> <span id="userName"></span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#">Meu Perfil</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="logout()">Sair</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mt-4">
+
+        <!-- ======================================================== -->
+        <!-- VIEW 1: DASHBOARD (TELA INICIAL)                         -->
+        <!-- ======================================================== -->
+        <div id="dashboard-view" class="view">
+            <div class="d-flex mobile-stack justify-content-between align-items-center mb-4 gap-3">
+                <h1 class="h2 mb-0 align-self-start" id="dashboard-greeting">Olá, Corretor Silva!</h1>
+                <div class="ms-auto mobile-full d-flex mobile-stack align-items-center gap-3">
+                    <select id="periodo-filtro" class="form-select" onchange="atualizarDashboard(this.value)">
+                        <option value="mesAtual" selected>Este Mês</option>
+                        <option value="ultimos7dias">Últimos 7 dias</option>
+                        <option value="ano">Este Ano</option>
+                    </select>
+                    <button class="btn btn-primary btn-lg" onclick="abrirNovaProposta()">
+                        <i class="bi bi-plus-circle-fill me-2"></i>Nova Proposta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Alerta de Ação Necessária -->
+            <div id="alertas-acao-necessaria" class="mb-4 d-none">
+                <div class="alert alert-warning d-flex align-items-center shadow-sm border-warning" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill fs-3 me-3 text-warning"></i>
+                    <div>
+                        <h4 class="alert-heading h6 mb-1 fw-bold">Ação Necessária!</h4>
+                        <p class="mb-0 small" id="texto-acao-necessaria">Você possui propostas com pendências. Verifique-as para não perder a venda.</p>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-warning ms-auto fw-bold shadow-sm" onclick="verPendencias()">Ver Propostas</button>
+                </div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row g-3 mb-5">
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-secondary" style="border-bottom: 4px solid #6c757d !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('AGUARDANDO', 'kpi-aguardando')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-secondary mb-1" id="kpi-aguardando">0</h3>
+                            <p class="card-text small mb-0 fw-bold">Aguardando</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-primary" style="border-bottom: 4px solid #0d6efd !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('ANALISE', 'kpi-analise')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-primary mb-1" id="kpi-analise">0</h3>
+                            <p class="card-text small mb-0">Em Análise</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-warning" style="border-bottom: 4px solid #ffc107 !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('PENDENTE', 'kpi-pendente')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-warning mb-1" id="kpi-pendente">0</h3>
+                            <p class="card-text small mb-0 fw-bold">Pendente</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-info" style="border-bottom: 4px solid #0dcaf0 !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('RETORNO', 'kpi-retorno')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-info mb-1" id="kpi-retorno">0</h3>
+                            <p class="card-text small mb-0 fw-bold">Retorno</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-danger" style="border-bottom: 4px solid #dc3545 !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('CANCELADA', 'kpi-canceladas')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-danger mb-1" id="kpi-canceladas">0</h3>
+                            <p class="card-text small mb-0">Canceladas</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-success" style="border-bottom: 4px solid #198754 !important; cursor: pointer;" onclick="filtrarAtividadePorStatus('APROVADA', 'kpi-aprovadas')">
+                        <div class="card-body p-3">
+                            <h3 class="card-title text-success mb-1" id="kpi-aprovadas">0</h3>
+                            <p class="card-text small mb-0">Aprovadas</p>
+                            <div class="mt-2 d-none" id="kpi-conversao-container">
+                                <div class="progress" style="height: 5px;">
+                                    <div id="kpi-conversao-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.7rem;"><span id="kpi-conversao-text">0%</span> de Conversão</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3 col-xl">
+                    <div class="card kpi-card text-center h-100 border-success" style="border-bottom: 4px solid #198754 !important;">
+                        <div class="card-body">
+                            <h4 class="card-title text-success mb-1 mt-1" id="kpi-comissao" style="font-size: 1.3rem;">R$ 0,00</h4>
+                            <p class="card-text small mb-0">Comissão Estimada</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Propostas e Ranking -->
+            <div class="row mb-5 g-4">
+                <div class="col-lg-8 col-xl-8 mx-auto" id="col-grafico">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-body">
+                            <h5 class="card-title fw-bold text-secondary mb-4"><i class="bi bi-pie-chart me-2"></i>Resumo das Propostas</h5>
+                            <div class="chart-wrapper">
+                                <canvas id="propostasChart" role="img" aria-label="Gráfico de rosca mostrando a distribuição de propostas por status."></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4 col-xl-4 d-none" id="col-ranking">
+                    <div class="card h-100 shadow-sm border-0 border-top border-warning border-3">
+                        <div class="card-header bg-white pt-4 pb-2 border-0">
+                            <h5 class="mb-0 fw-bold"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 3 da Equipe</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <ul class="list-group list-group-flush" id="lista-ranking">
+                                <!-- Injetado via JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Atividade Recente -->
+            <div class="d-flex mobile-stack justify-content-between align-items-center mb-3 gap-2">
+                <h3 class="h4 mb-0 align-self-start">Atividade Recente</h3>
+                <div class="d-flex mobile-stack gap-2 mobile-full justify-content-end" style="max-width: 500px;">
+                    <button class="btn btn-outline-secondary text-nowrap" onclick="limparFiltroAtividade()" title="Limpar filtros e listar todas as propostas">
+                        <i class="bi bi-funnel-fill me-1"></i>Listar Todas
+                    </button>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="busca-atividade" class="form-control border-start-0 ps-0" placeholder="Buscar por Nome, CPF ou Data..." onkeyup="filtrarAtividadeRecente()">
+                    </div>
+                </div>
+            </div>
+            <div class="list-group shadow-sm mb-5" id="lista-atividade-recente" style="max-height: 400px; overflow-y: auto;">
+                <!-- Conteúdo injetado via JS -->
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 2: MINHAS PROPOSTAS (LISTAGEM)                      -->
+        <!-- ======================================================== -->
+        <div id="propostas-view" class="view">
+            <h1 class="h2 mb-4">Minhas Propostas</h1>
+            <div class="card">
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-8">
+                            <input type="text" id="busca-propostas" class="form-control" placeholder="Buscar por nome ou CPF..." onkeyup="filtrarPropostas()">
+                        </div>
+                        <div class="col-md-4">
+                            <select id="filtro-status-propostas" class="form-select" onchange="filtrarPropostas()">
+                                <option value="Todos" selected>Filtrar por Status: Todos</option>
+                                <option value="1">Aguardando</option>
+                                <option value="2">Em Análise</option>
+                                <option value="3">Pendente</option>
+                                <option value="5">Retorno</option>
+                                <option value="4">Aprovada (Deferida)</option>
+                                <option value="6">Cancelada</option>
+                                <option value="pendencias">Ação Necessária (Pend / Ret)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nº</th>
+                                    <th>Cliente</th>
+                                    <th>CPF</th>
+                                    <th>Data de Envio</th>
+                                    <th>Valor</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-propostas">
+                                <!-- Conteúdo preenchido dinamicamente via Banco de Dados (JS) -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 3: DETALHE DA PROPOSTA                              -->
+        <!-- ======================================================== -->
+        <div id="detalhe-proposta-view" class="view">
+            <div class="d-flex mobile-stack align-items-center justify-content-between mb-4 gap-3">
+                <div class="d-flex align-items-center align-self-start">
+                    <button class="btn btn-light me-3" onclick="showView('propostas')"><i class="bi bi-arrow-left"></i> <span class="d-none d-md-inline">Voltar</span></button>
+                    <h1 id="detalhe-titulo" class="h2 mb-0 truncate-mobile">Proposta #12345</h1>
+                </div>
+                <div class="d-flex mobile-stack mobile-full gap-2">
+                    <button id="btn-imprimir-comprovante" class="btn btn-outline-secondary" onclick="imprimirComprovante()"><i class="bi bi-printer me-1"></i> Comprovante</button>
+                    <button id="btn-imprimir-dossie" class="btn btn-outline-secondary" onclick="imprimirDossie()"><i class="bi bi-file-earmark-person me-1"></i> Dossiê</button>
+                    <button id="btn-editar-proposta" class="btn btn-primary d-none" onclick="prepararEdicaoProposta()"><i class="bi bi-pencil-square me-1"></i> Editar Dados</button>
+                    <button id="btn-desistir-proposta" class="btn btn-outline-danger" onclick="desistirProposta()"><i class="bi bi-x-circle me-1"></i> Desistir</button>
+                </div>
+            </div>
+            <div class="row g-4">
+                <!-- Coluna da Esquerda: Informações -->
+                <div class="col-lg-5">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Detalhes da Proposta</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Status Atual:</strong> <span id="detalhe-status" class="badge bg-warning text-dark">RETORNADA</span></p>
+                            <p><strong>Cliente:</strong> <span id="detalhe-cliente">Maria Souza</span></p>
+                            <p><strong>CPF:</strong> <span id="detalhe-cpf">***.123.***-**</span></p>
+                            <p><strong>Valor Pretendido:</strong> <span id="detalhe-valor">R$ 5.000,00</span></p>
+                            <p><strong>Data de Envio:</strong> <span id="detalhe-data">09/04/2026</span></p>
+                            <hr>
+                            <h6>Histórico de Status</h6>
+                            <ul class="list-unstyled" id="detalhe-historico-lista">
+                            </ul>
+                            <hr>
+                            <h6>Documentos Anexados</h6>
+                            <ul class="list-group list-group-flush mb-3" id="detalhe-documentos-lista">
+                            </ul>
+                            <div id="container-add-doc-detalhe">
+                                <label for="detalhe-doc-upload" class="form-label small text-muted mb-1">Adicionar novo documento:</label>
+                                <input class="form-control form-control-sm" type="file" id="detalhe-doc-upload" onchange="uploadDocumentoDetalhe(event)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Coluna da Direita: Chat -->
+                <div class="col-lg-7">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Chat da Proposta</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chat-container mb-3" id="detalhe-chat-mensagens">
+                            </div>
+                            <div class="input-group">
+                                <input type="text" id="chat-nova-mensagem" class="form-control" placeholder="Digite sua mensagem aqui..." onkeydown="if(event.key === 'Enter') enviarMensagemChat()">
+                                <button class="btn btn-primary" onclick="enviarMensagemChat()">Enviar <i class="bi bi-send"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 4: MINHA PRODUÇÃO (RELATÓRIO)                       -->
+        <!-- ======================================================== -->
+        <div id="producao-view" class="view">
+            
+            <!-- PASSO 1: Formulário de Filtros -->
+            <div id="step-filtros-producao" class="card mx-auto shadow-sm" style="max-width: 500px; margin-top: 50px;">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4 text-success">
+                        <i class="bi bi-file-earmark-bar-graph fs-1"></i>
+                    </div>
+                    <h4 class="card-title text-center mb-3">Relatório de Produção</h4>
+                    <p class="text-muted text-center mb-4">Informe o período desejado para gerar o relatório.</p>
+                    <form onsubmit="event.preventDefault(); gerarRelatorioProducao();">
+                        <div class="mb-3">
+                            <label for="data-inicio" class="form-label fw-bold">Data Inicial</label>
+                            <input type="date" class="form-control form-control-lg" id="data-inicio" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="data-fim" class="form-label fw-bold">Data Final</label>
+                            <input type="date" class="form-control form-control-lg" id="data-fim" required>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg w-100">Gerar Relatório <i class="bi bi-gear-fill ms-1"></i></button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- PASSO 2: Exibição do Relatório (Oculto por padrão) -->
+            <div id="step-relatorio-producao" class="d-none">
+                <div class="d-flex mobile-stack justify-content-between align-items-center mb-4 gap-3 d-print-none">
+                    <h1 class="h2 mb-0 align-self-start">Minha Produção</h1>
+                    <div class="d-flex mobile-stack mobile-full gap-2">
+                        <button class="btn btn-outline-secondary" onclick="abrirFiltrosProducao()"><i class="bi bi-funnel me-1"></i> Nova Consulta</button>
+                        <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i> Imprimir</button>
+                        <button class="btn btn-danger" onclick="exportarProducaoPDF()"><i class="bi bi-file-earmark-pdf me-1"></i> Exportar PDF</button>
+                    </div>
+                </div>
+    
+                <!-- ========================================== -->
+                <!-- 1. VISÃO DE TELA: DASHBOARD MODERNO        -->
+                <!-- ========================================== -->
+                <div class="d-print-none" id="producao-dashboard-content">
+                    <!-- Conteúdo Moderno Injetado via JS -->
+                </div>
+
+                <!-- ========================================== -->
+                <!-- 2. VISÃO DE IMPRESSÃO: RELATÓRIO CLÁSSICO  -->
+                <!-- ========================================== -->
+                <div class="d-none d-print-block w-100 text-dark">
+                    
+                    <!-- Cabeçalho Geral -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div style="width: 150px;">
+                            <h3 class="text-dark m-0 fw-bolder" id="print-producao-logo">SCPWeb</h3>
+                        </div>
+                        <div class="text-center flex-grow-1">
+                            <h5 class="fw-bold mb-1" id="print-producao-empresa">SCPWEB - SISTEMA DE CONTROLE DE PROPOSTA - WEB</h5>
+                            <h6 class="fw-bold mb-1" id="print-producao-periodo">Relatorio de Comissionamento por Agente</h6>
+                            <p class="fw-bold mb-0" id="print-producao-endereco">Empresa: ...</p>
+                        </div>
+                        <div class="text-end" style="width: 150px; font-size: 0.85rem;">
+                            <div>Pag.: 1</div>
+                            <div id="print-producao-emissao">Emissão: ...</div>
+                        </div>
+                    </div>
+                    <hr class="border-dark opacity-100 mb-4">
+                    
+                    <div id="conteudo-relatorio">
+                        <!-- Tabelas Clássicas Injetadas via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 5: MINHA EQUIPE                                     -->
+        <!-- ======================================================== -->
+        <div id="equipe-view" class="view">
+            <div class="d-flex mobile-stack justify-content-between align-items-center mb-4 gap-3">
+                <h1 class="h2 mb-0 align-self-start">Minha Equipe</h1>
+                <div class="d-flex mobile-stack mobile-full gap-2 align-items-center">
+                    <input type="month" id="filtro-mes-equipe" class="form-control shadow-sm w-100" onchange="carregarEquipe()">
+                    <div class="dropdown d-grid w-100">
+                        <button class="btn btn-outline-success dropdown-toggle shadow-sm text-nowrap w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-download me-1"></i> Exportar
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow">
+                            <li><a class="dropdown-item" href="#" onclick="exportarEquipeCSV()"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Planilha CSV</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="gerarRelatorioEquipe('sintetico')"><i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF Sintético (Resumo)</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="gerarRelatorioEquipe('analitico')"><i class="bi bi-file-earmark-pdf me-2 text-danger"></i>PDF Analítico (Detalhado)</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs da Equipe -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="card kpi-card text-center h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title text-primary" id="equipe-kpi-membros">0</h3>
+                            <p class="card-text">Membros Ativos</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card kpi-card text-center h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title text-success" id="equipe-kpi-propostas">0</h3>
+                            <p class="card-text">Propostas da Equipe (Mês)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card kpi-card text-center h-100 border-0 shadow-sm">
+                        <div class="card-body">
+                            <h3 class="card-title text-success" id="equipe-kpi-producao">R$ 0,00</h3>
+                            <p class="card-text">Produção da Equipe (Mês)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Subcorretores -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                <input type="text" id="busca-equipe" class="form-control border-start-0 ps-0" placeholder="Buscar subcorretor por nome..." onkeyup="filtrarEquipe()">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="tabela-equipe">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th>Subcorretor</th>
+                                    <th>Código</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Conversão</th>
+                                    <th class="text-end">Produção (Mês)</th>
+                                    <th class="text-end">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-equipe">
+                                <!-- Injetado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 5.1: DETALHE DO SUBCORRETOR                         -->
+        <!-- ======================================================== -->
+        <div id="detalhe-subcorretor-view" class="view">
+            <div class="d-flex align-items-center mb-4">
+                <button class="btn btn-light me-3" onclick="showView('equipe')"><i class="bi bi-arrow-left"></i> <span class="d-none d-md-inline">Voltar</span></button>
+                <h1 class="h2 mb-0 truncate-mobile">Detalhamento do Subcorretor</h1>
+            </div>
+            
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="card shadow-sm border-0 text-center p-4 h-100">
+                        <div class="d-flex justify-content-center mb-3">
+                            <div id="detalhe-sub-avatar" class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 80px; height: 80px; font-size: 2rem;">RC</div>
+                        </div>
+                        <h4 id="detalhe-sub-nome" class="mb-1">Roberto Carlos</h4>
+                        <p class="text-muted mb-2">Código: <span id="detalhe-sub-codigo">08112</span></p>
+                        <div class="mb-3">
+                            <span id="detalhe-sub-status" class="badge bg-success">Ativo</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Resumo de Produção (Mês Atual)</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3 text-center mb-4">
+                                <div class="col-sm-6">
+                                    <div class="p-3 border rounded bg-light">
+                                        <small class="text-muted d-block">Volume Produzido</small>
+                                        <h3 id="detalhe-sub-producao" class="fw-bold text-success mb-0">R$ 45.000,00</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <h6>Últimas Propostas</h6>
+                            <table class="table table-sm table-hover align-middle mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <th>Data</th>
+                                        <th class="text-end">Valor</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-detalhe-subcorretor-propostas">
+                                    <!-- Injetado via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 6: NOVA PROPOSTA / EDIÇÃO                           -->
+        <!-- ======================================================== -->
+        <div id="nova-proposta-view" class="view">
+            <div class="d-flex align-items-center mb-4">
+                <button class="btn btn-light me-3" onclick="showView('dashboard')"><i class="bi bi-arrow-left"></i> <span class="d-none d-md-inline">Cancelar</span></button>
+                <h1 class="h2 mb-0 truncate-mobile" id="titulo-nova-proposta">Incluir Nova Proposta</h1>
+            </div>
+
+            <!-- PASSO 1: Busca de CPF -->
+            <div id="step-cpf" class="card mx-auto" style="max-width: 500px; margin-top: 50px;">
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4 text-primary">
+                        <i class="bi bi-person-vcard fs-1"></i>
+                    </div>
+                    <h4 class="card-title mb-3">Identificação do Cliente</h4>
+                    <p class="text-muted mb-4">
+                    Informe o CPF do cliente. Se ele já for cadastrado, preencheremos os dados para você.
+                    </p>
+                    <div class="mb-4">
+                        <input type="text" id="busca-cpf" class="form-control form-control-lg text-center" placeholder="000.000.000-00" oninput="mascaraCPF(this)" maxlength="14" onkeydown="if(event.key === 'Enter') verificarCPF()">
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100" onclick="verificarCPF()">Continuar <i class="bi bi-arrow-right"></i></button>
+                </div>
+            </div>
+
+            <!-- PASSO 2: Formulário Completo (Oculto por padrão) -->
+            <div id="step-formulario" class="card d-none">
+                <div class="card-body p-4">
+                    <form id="form-nova-proposta" onsubmit="enviarProposta(event)">
+                        
+                        <h5 class="text-primary border-bottom pb-2 mb-3 mt-2"><i class="bi bi-person"></i> Dados Pessoais</h5>
+                        <div class="row g-3">
+                            <!-- Seção de Foto do Cliente -->
+                            <div class="col-12 text-center mb-4">
+                                <div class="position-relative d-inline-block bg-white rounded-circle shadow-sm" style="width: 150px; height: 150px; overflow: hidden; border: 3px solid #dee2e6;">
+                                    <!-- Imagem de Preview -->
+                                    <img id="foto-preview" src="https://via.placeholder.com/150?text=Foto" style="width: 100%; height: 100%; object-fit: cover;" alt="Foto do Cliente">
+                                    <!-- Visor da Câmera (Oculto por padrão) -->
+                                    <video id="camera-video" class="d-none" style="width: 100%; height: 100%; object-fit: cover;" autoplay playsinline></video>
+                                    <!-- Canvas para capturar o frame (Oculto) -->
+                                    <canvas id="camera-canvas" class="d-none"></canvas>
+                                </div>
+                                <div class="mt-3 d-flex flex-wrap justify-content-center gap-2">
+                                    <input type="file" id="prop-foto-upload" class="d-none" accept="image/*" onchange="previewFotoUpload(event)">
+                                    <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 flex-md-grow-0" onclick="document.getElementById('prop-foto-upload').click()">
+                                        <i class="bi bi-upload"></i> Anexar
+                                    </button>
+                                    <button type="button" id="btn-abrir-camera" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0" onclick="abrirCamera()"><i class="bi bi-camera"></i> Usar Câmera</button>
+                                    <button type="button" id="btn-capturar-foto" class="btn btn-sm btn-success d-none w-100 mt-2" onclick="capturarFoto()"><i class="bi bi-camera-fill"></i> Capturar</button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="prop-cliente-cpf" class="form-label">CPF</label>
+                                <input type="text" class="form-control bg-light" id="prop-cliente-cpf" readonly required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prop-cliente-nome" class="form-label">Nome do Cliente</label>
+                                <input type="text" class="form-control" id="prop-cliente-nome" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-data-nascimento" class="form-label">Data de Nascimento</label>
+                                <input type="date" class="form-control" id="prop-data-nascimento">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-estado-civil" class="form-label">Estado Civil</label>
+                                <select class="form-select" id="prop-estado-civil">
+                                    <option value="">Selecione...</option>
+                                    <option value="solteiro">Solteiro(a)</option>
+                                    <option value="casado">Casado(a)</option>
+                                    <option value="divorciado">Divorciado(a)</option>
+                                    <option value="viuvo">Viúvo(a)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-sexo" class="form-label">Sexo</label>
+                                <select class="form-select" id="prop-sexo">
+                                    <option value="">Selecione</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Feminino</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-nacionalidade" class="form-label">Nacionalidade</label>
+                                <input type="text" class="form-control" id="prop-nacionalidade" value="Brasileira">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="prop-email" class="form-label">E-mail</label>
+                                <input type="email" class="form-control" id="prop-email">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-rg" class="form-label">RG</label>
+                                <input type="text" class="form-control" id="prop-rg">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-orgao-rg" class="form-label">Órgão Emissor</label>
+                                <input type="text" class="form-control" id="prop-orgao-rg">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-data-expedicao" class="form-label">Data Expedição</label>
+                                <input type="date" class="form-control" id="prop-data-expedicao">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prop-nome-mae" class="form-label">Nome da Mãe</label>
+                                <input type="text" class="form-control" id="prop-nome-mae">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prop-nome-pai" class="form-label">Nome do Pai</label>
+                                <input type="text" class="form-control" id="prop-nome-pai">
+                            </div>
+                        </div>
+
+                        <h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="bi bi-geo-alt"></i> Endereço e Contato</h5>
+                        <div class="row g-3">
+                            <div class="col-md-2">
+                                <label for="prop-cep" class="form-label">CEP</label>
+                                <input type="text" class="form-control" id="prop-cep" onblur="buscarCEP()" placeholder="Somente números">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="prop-endereco" class="form-label">Endereço (Logradouro)</label>
+                                <input type="text" class="form-control" id="prop-endereco">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-numero" class="form-label">Número</label>
+                                <input type="text" class="form-control" id="prop-numero">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-complemento" class="form-label">Complemento</label>
+                                <input type="text" class="form-control" id="prop-complemento">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="prop-bairro" class="form-label">Bairro</label>
+                                <input type="text" class="form-control" id="prop-bairro">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-cidade" class="form-label">Cidade</label>
+                                <input type="text" class="form-control" id="prop-cidade">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-estado" class="form-label">Estado (UF)</label>
+                                <input type="text" class="form-control" id="prop-estado">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-tipo-residencia" class="form-label">Tipo Residência</label>
+                                <select class="form-select" id="prop-tipo-residencia">
+                                    <option value="">Selecione...</option>
+                                    <option value="propria">Própria</option>
+                                    <option value="alugada">Alugada</option>
+                                    <option value="parentes">Com Parentes</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-celular" class="form-label">Celular</label>
+                                <input type="text" class="form-control" id="prop-celular" oninput="mascaraTelefone(this)" maxlength="15" placeholder="(00)00000-0000">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-telefone" class="form-label">Telefone Fixo</label>
+                                <input type="text" class="form-control" id="prop-telefone" oninput="mascaraTelefone(this)" maxlength="15" placeholder="(00)0000-0000">
+                            </div>
+                        </div>
+
+                        <h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="bi bi-briefcase"></i> Dados Profissionais</h5>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="prop-empresa" class="form-label">Empresa Onde Trabalha</label>
+                                <input type="text" class="form-control" id="prop-empresa">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="prop-profissao" class="form-label">Profissão</label>
+                                <input type="text" class="form-control" id="prop-profissao">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-data-admissao" class="form-label">Data Admissão</label>
+                                <input type="date" class="form-control" id="prop-data-admissao">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-tempo-servico" class="form-label">Tempo Serviço (Meses)</label>
+                                <input type="number" class="form-control" id="prop-tempo-servico">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-telefone-comercial" class="form-label">Telefone Comercial</label>
+                                <input type="text" class="form-control" id="prop-telefone-comercial">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="prop-outras-rendas" class="form-label">Outras Rendas (R$)</label>
+                                <input type="text" class="form-control" id="prop-outras-rendas">
+                            </div>
+                        </div>
+
+                        <h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="bi bi-bank"></i> Dados Bancários</h5>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="prop-banco" class="form-label">Banco</label>
+                                <input type="text" class="form-control" id="prop-banco" placeholder="Ex: 001 - Banco do Brasil">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-agencia" class="form-label">Agência</label>
+                                <input type="text" class="form-control" id="prop-agencia">
+                            </div>
+                            <div class="col-md-1">
+                                <label for="prop-digito-agencia" class="form-label">Dígito</label>
+                                <input type="text" class="form-control" id="prop-digito-agencia">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-conta" class="form-label">Conta</label>
+                                <input type="text" class="form-control" id="prop-conta">
+                            </div>
+                            <div class="col-md-1">
+                                <label for="prop-digito-conta" class="form-label">Dígito</label>
+                                <input type="text" class="form-control" id="prop-digito-conta">
+                            </div>
+                            <div class="col-md-2">
+                                <label for="prop-operacao" class="form-label">Operação</label>
+                                <input type="text" class="form-control" id="prop-operacao" placeholder="Ex: 013">
+                            </div>
+                        </div>
+
+                        <h5 class="text-primary border-bottom pb-2 mb-3 mt-4"><i class="bi bi-file-earmark-text"></i> Detalhes da Proposta</h5>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="prop-valor" class="form-label">Valor Pretendido</label>
+                                <input type="text" class="form-control form-control-lg text-success fw-bold" id="prop-valor" placeholder="R$ 0,00" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Anexar Documentos</label>
+                                <input class="form-control" type="file" id="prop-documentos-input" multiple onchange="adicionarAnexosNovaProposta(event)">
+                                
+                                <!-- Lista interativa de anexos renderizada via JS -->
+                                <ul class="list-group mt-2" id="lista-anexos-nova-proposta"></ul>
+                                
+                                <div class="form-text">Envie RG, CPF, Comprovante de Residência e Renda.</div>
+                            </div>
+                            <div class="col-12 mt-5 d-flex mobile-stack gap-2 justify-content-end">
+                                <button type="button" class="btn btn-secondary btn-lg" onclick="showView('dashboard')">Cancelar</button>
+                                <button type="submit" class="btn btn-success btn-lg"><i class="bi bi-check-circle me-1"></i> Enviar para Análise</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 7: CONSULTAR CONTRATOS                              -->
+        <!-- ======================================================== -->
+        <div id="consulta-saldo-view" class="view">
+            <div class="mb-4">
+                <h1 class="h2 mb-1"><i class="bi bi-person-badge text-primary me-2"></i>Consultar Contratos</h1>
+                <p class="text-muted">Veja abaixo as parcelas do cliente.</p>
+            </div>
+
+            <!-- PASSO 1: Busca de CPF para Saldo -->
+            <div id="step-busca-saldo" class="card mx-auto" style="max-width: 500px; margin-top: 50px;">
+                <div class="card-body p-5 text-center">
+                    <div class="mb-4 text-primary">
+                        <i class="bi bi-search fs-1"></i>
+                    </div>
+                    <h4 class="card-title mb-3">Consultar Cliente</h4>
+                    <p class="text-muted mb-4">Informe o CPF do cliente para buscar os contratos e saldos.</p>
+                    <div class="mb-4">
+                        <input type="text" id="busca-cpf-saldo" class="form-control form-control-lg text-center" placeholder="000.000.000-00" oninput="mascaraCPF(this)" maxlength="14" onkeydown="if(event.key === 'Enter') consultarSaldoCPF()">
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100" onclick="consultarSaldoCPF()">Consultar <i class="bi bi-search"></i></button>
+                </div>
+            </div>
+
+            <!-- PASSO 2: Dados do Saldo (Oculto por padrão) -->
+            <div id="step-dados-saldo" class="d-none">
+                <!-- Seção de Identificação do Cliente (Faixa Amarela) -->
+                <div class="card border-warning mb-4" style="background-color: #fffdf2;">
+                    <div class="card-body d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                        <div class="d-flex flex-column flex-md-row gap-3 gap-md-4 align-items-start align-items-md-center w-100">
+                            <div><strong>CPF:</strong> <span id="saldo-cpf">000.000.000-00</span></div>
+                            <div class="text-truncate" style="max-width: 100%;"><strong>Cliente:</strong> <span id="saldo-nome">---</span></div>
+                            <div class="d-flex align-items-center gap-2">
+                                <strong>Ano:</strong> 
+                                <input type="number" class="form-control form-control-sm bg-light" id="saldo-ano-base" style="width: 80px;" min="2000" max="2100">
+                                <button class="btn btn-sm btn-primary shadow-sm" onclick="consultarSaldoCPF()" title="Filtrar por Ano Base"><i class="bi bi-search"></i></button>
+                            </div>
+                        </div>
+                        <div class="w-100 w-lg-auto mt-2 mt-lg-0">
+                            <div class="dropdown d-grid">
+                                <button class="btn btn-outline-primary dropdown-toggle shadow-sm w-100" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-file-earmark-text me-1"></i>Relatório
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow w-100">
+                                    <li><a class="dropdown-item" href="#" onclick="gerarRelatorioContratos('sintetico')"><i class="bi bi-list-columns me-2 text-secondary"></i>Sintético (Resumo)</a></li>
+                                    <li><a class="dropdown-item" href="#" onclick="gerarRelatorioContratos('analitico')"><i class="bi bi-list-check me-2 text-secondary"></i>Analítico (Detalhado)</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+    
+                <!-- Informações sobre o Contrato (Resumo Financeiro) -->
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="row text-center g-3">
+                            <div class="col-md-3 col-sm-6">
+                                <small class="text-muted d-block">Valor Financiado (Crédito)</small>
+                                <span class="fw-bold text-success fs-5" id="saldo-valor-financiado">0,00</span>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <small class="text-muted d-block">Valor Total (Parcelas)</small>
+                                <span class="fw-bold text-primary fs-5" id="saldo-valor-contrato">0,00</span>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <small class="text-muted d-block">Total Pago</small>
+                                <span class="fw-bold text-primary fs-5" id="saldo-total-pago">0,00</span>
+                            </div>
+                            <div class="col-md-3 col-sm-6">
+                                <small class="text-muted d-block">Total em Aberto</small>
+                                <span class="fw-bold text-warning fs-5" id="saldo-total-aberto">0,00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+    
+                <!-- Seção de Contratos (Tabela Detalhada) -->
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Contrato</th>
+                                    <th>Data Crédito</th>
+                                    <th>Data Termino</th>
+                                    <th>Vl. Financiado</th>
+                                    <th>Vl. Total</th>
+                                    <th>Parcelas</th>
+                                    <th>Status</th>
+                                    <th>Convenio</th>
+                                    <th>Representante</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-contratos">
+                                <!-- Injetado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-light d-flex justify-content-between align-items-center py-2">
+                        <small class="text-muted">(2 rows)</small>
+                        <nav aria-label="Navegação da tabela">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>
+                                <li class="page-item disabled"><a class="page-link" href="#">&lsaquo;</a></li>
+                                <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                <li class="page-item disabled"><a class="page-link" href="#">&rsaquo;</a></li>
+                                <li class="page-item disabled"><a class="page-link" href="#">&raquo;</a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+    
+                <!-- Observações -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><i class="bi bi-person text-secondary me-2"></i>Observações</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Área para texto puxada do banco de dados -->
+                        <div class="p-3 bg-light rounded text-dark" style="min-height: 80px;" id="saldo-observacoes">
+                            <em>Nenhuma observação registrada para este cliente.</em>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- VIEW 8: CONTRATOS POR PARCELAS (RENOVAÇÃO)               -->
+        <!-- ======================================================== -->
+        <div id="contratos-parcelas-view" class="view">
+            <div class="d-flex mobile-stack justify-content-between align-items-center mb-4 gap-3">
+                <div class="align-self-start">
+                    <h1 class="h2 mb-0 truncate-mobile"><i class="bi bi-clock-history text-primary me-2"></i>Renovação</h1>
+                    <p class="text-muted mb-0 mt-1 d-none d-md-block">Encontre clientes próximos de quitar o contrato para oferecer novos créditos.</p>
+                </div>
+                <button class="btn btn-outline-danger shadow-sm mobile-full" onclick="gerarRelatorioRenovacaoPDF()"><i class="bi bi-file-earmark-pdf me-1"></i> Exportar PDF</button>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4 bg-white">
+                <div class="card-body p-4">
+                    <div class="row align-items-end g-3">
+                        <div class="col-md-3">
+                            <label for="filtro-qtd-parcelas" class="form-label fw-bold">Máximo de parcelas restantes:</label>
+                            <input type="number" id="filtro-qtd-parcelas" class="form-control form-control-lg text-center" value="2" min="1">
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary btn-lg w-100" onclick="buscarContratosParcelas()"><i class="bi bi-search me-2"></i> Consultar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary">
+                            <tr><th>Contrato</th><th>Cliente</th><th>CPF</th><th>Contatos</th><th class="text-center">Restantes</th><th class="text-center">Total</th><th class="text-end">Vl. Financiado</th><th>Corretor</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="tbody-contratos-parcelas">
+                            <tr><td colspan="9" class="text-center text-muted py-4">Faça uma consulta para visualizar os contratos.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bootstrap JS (via CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Chart.js (via CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- jsPDF e autoTable (via CDN) para Exportação em PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Socket.io Client para WebSockets -->
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
+</html>

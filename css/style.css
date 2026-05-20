@@ -1,0 +1,169 @@
+/*
+|--------------------------------------------------------------------------
+| Estilos Globais e Estruturais
+|--------------------------------------------------------------------------
+|
+| Estilos aplicados ao body, navbar, views e layout geral da aplicação.
+|
+*/
+body {
+    background-color: #f8f9fa;
+}
+.navbar {
+    box-shadow: 0 2px 4px rgba(0,0,0,.1);
+}
+.kpi-card {
+/*
+|--------------------------------------------------------------------------
+| Estilos de Componentes
+|--------------------------------------------------------------------------
+|
+| Estilos para componentes específicos como os cards de KPI e o chat.
+|
+*/
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    transition: transform .2s;
+}
+.kpi-card:hover {
+    transform: translateY(-5px);
+}
+.kpi-card .card-title {
+    font-size: 2.5rem;
+    font-weight: bold;
+}
+.kpi-card .card-text {
+    color: #6c757d;
+}
+.table-hover tbody tr {
+    cursor: pointer;
+}
+.chat-container {
+    height: 400px;
+    overflow-y: auto;
+    background-color: #f1f1f1;
+    padding: 15px;
+    border-radius: 8px;
+}
+.chat-message {
+    margin-bottom: 15px;
+    display: flex;
+    flex-direction: column;
+}
+.chat-message.me {
+    align-items: flex-end;
+}
+.chat-message.other {
+    align-items: flex-start;
+}
+.chat-message .message-bubble {
+    max-width: 70%;
+    padding: 10px 15px;
+    border-radius: 15px;
+    line-height: 1.4;
+}
+.chat-message.me .message-bubble {
+    background-color: #0d6efd;
+    color: white;
+    border-top-right-radius: 0;
+}
+.chat-message.other .message-bubble {
+    background-color: #e9ecef;
+    color: #212529;
+    border-top-left-radius: 0;
+}
+.chat-message .message-time {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 2px;
+}
+/* Esconde todas as views por padrão */
+.view {
+    display: none;
+}
+.view.is-active {
+    display: block;
+}
+
+.chart-wrapper {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Estilos de Impressão
+|--------------------------------------------------------------------------
+|
+| Regras aplicadas somente quando o usuário aciona a função de impressão do navegador.
+|
+*/
+@media print {
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
+    .navbar, .btn, .view:not(.is-active) {
+        display: none !important;
+    }
+    body {
+        background-color: #fff;
+    }
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Animações e Efeitos
+|--------------------------------------------------------------------------
+*/
+/* Animação de "pulso" para notificações de mensagens não lidas. */
+@keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.8; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.pulse-anim {
+    animation: pulse 1.5s infinite;
+    box-shadow: 0 0 5px rgba(220, 53, 69, 0.5);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Responsividade (Dispositivos Móveis)
+|--------------------------------------------------------------------------
+|
+| Regras aplicadas em telas com largura máxima de 767.98px (celulares).
+|
+*/
+@media (max-width: 767.98px) {
+    .mobile-stack {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+    .mobile-full {
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+    .truncate-mobile {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 60vw;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .kpi-card .card-title {
+        font-size: 1.8rem;
+    }
+    #kpi-comissao {
+        font-size: 1.2rem !important;
+    }
+    .chat-container {
+        height: 300px;
+    }
+}
